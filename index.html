@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Water Tank Monitor</title>
+  <title>Rainwater Tank Monitor</title>
   <style>
     body {
-      font-family: Arial, sans-serif;
+      font-family: 'Segoe UI', Arial, sans-serif;
       background: #0f172a;
       color: #f8fafc;
       display: flex;
@@ -14,66 +14,150 @@
       align-items: center;
       min-height: 100vh;
       margin: 0;
+      padding: 16px;
     }
     .card {
       background: #1e293b;
-      padding: 30px;
+      padding: 28px;
       border-radius: 16px;
-      width: 340px;
+      width: 100%;
+      max-width: 380px;
       text-align: center;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
     }
-    h1 { font-size: 1.3rem; margin-bottom: 5px; }
-    p { color: #94a3b8; font-size: 0.9rem; margin-top: 0; }
+    h2 { margin: 0 0 4px; font-size: 1.4rem; }
+    .sub { color: #94a3b8; font-size: 0.85rem; margin-bottom: 18px; }
     .tank {
       width: 140px;
       height: 220px;
       border: 4px solid #38bdf8;
-      border-radius: 12px;
-      margin: 20px auto;
+      margin: 0 auto 12px;
       position: relative;
+      border-radius: 10px;
       overflow: hidden;
       background: #0f172a;
     }
-    .water {
+    #fill {
       position: absolute;
       bottom: 0;
       width: 100%;
-      height: 72%;
       background: linear-gradient(180deg, #38bdf8, #0284c7);
-      transition: height 0.5s ease;
+      height: 60%;
+      transition: height 0.4s ease;
     }
-    .percent {
-      position: absolute;
-      width: 100%;
-      top: 42%;
-      font-size: 1.8rem;
-      font-weight: bold;
-      z-index: 2;
+    #lvl { margin: 8px 0 4px; font-size: 2rem; color: #38bdf8; }
+    #info { color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px; }
+    .btn-group { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    button {
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s;
     }
-    .status {
-      background: #0f172a;
+    button:hover { opacity: 0.9; }
+    .btn-on { background: #22c55e; color: #052e16; }
+    .btn-off { background: #ef4444; color: #fff; }
+    .btn-auto { background: #38bdf8; color: #082f49; }
+    .sim-box {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #334155;
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    input[type="range"] { width: 100%; margin: 8px 0; cursor: pointer; }
+    .ip-box {
+      margin-top: 16px;
       padding: 12px;
+      background: #0f172a;
       border-radius: 10px;
-      margin-top: 15px;
-      font-size: 0.95rem;
+      font-size: 0.85rem;
     }
-    .badge { color: #4ade80; font-weight: bold; }
+    .ip-row { display: flex; gap: 6px; margin-top: 8px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Smart Rainwater Tank</h1>
-    <p>ESP8266 + HC-SR04 Live Monitor</p>
+    <h2>Rainwater Tank Monitor</h2>
+    <div class="sub">ESP8266 + HC-SR04 Web Interface Preview</div>
 
-    <div class="tank">
-      <div class="percent" id="levelText">72%</div>
-      <div class="water" id="waterFill"></div>
+    <div class="tank"><div id="fill"></div></div>
+    <h1 id="lvl">60%</h1>
+    <p id="info">Distance: 15.0 cm | Pump: OFF | Mode: Auto</p>
+
+    <div class="btn-group">
+      <button class="btn-on" onclick="setManual(true)">Pump ON</button>
+      <button class="btn-off" onclick="setManual(false)">Pump OFF</button>
+      <button class="btn-auto" onclick="setAuto()">Auto</button>
     </div>
 
-    <div class="status">
-      Pump Status: <span class="badge" id="pumpStatus">OFF (Tank Optimal)</span>
+    <div class="sim-box">
+      <label for="simSlider">Test Water Level Slider (Demo Mode)</label>
+      <input type="range" id="simSlider" min="0" max="100" value="60" oninput="updateSim(this.value)" />
+      <div>Auto ON &ge; 80% | Dry-Run OFF &le; 20%</div>
+    </div>
+
+    <div class="ip-box">
+      <div><strong>On GOKULPC Wi-Fi?</strong> Open your live ESP8266 IP:</div>
+      <div class="ip-row">
+        <input type="text" id="espIp" placeholder="e.g. 192.168.1.105" />
+        <button class="btn-auto" onclick="openBoard()">Open</button>
+      </div>
     </div>
   </div>
+
+  <script>
+    let level = 60;
+    let pumpOn = false;
+    let autoMode = true;
+
+    function setManual(state) {
+      autoMode = false;
+      pumpOn = (level <= 20) ? false : state; // Dry-run protection
+      render();
+    }
+
+    function setAuto() {
+      autoMode = true;
+      updateSim(level);
+    }
+
+    function updateSim(val) {
+      level = Number(val);
+      if (autoMode) {
+        if (level >= 80) pumpOn = true;
+        else if (level <= 20) pumpOn = false;
+      }
+      if (level <= 20 && pumpOn) pumpOn = false; // Dry-run protection
+      render();
+    }
+
+    function render() {
+      // Matches your SENSOR_TO_BOTTOM_CM = 30.0 and FULL_DISTANCE_CM = 5.0
+      const dist = 30.0 - (level / 100.0) * (30.0 - 5.0);
+      document.getElementById('fill').style.height = level + '%';
+      document.getElementById('lvl').textContent = level.toFixed(0) + '%';
+      document.getElementById('info').textContent =
+        'Distance: ' + dist.toFixed(1) + ' cm | Pump: ' + (pumpOn ? 'ON' : 'OFF') + ' | Mode: ' + (autoMode ? 'Auto' : 'Manual');
+    }
+
+    function openBoard() {
+      const ip = document.getElementById('espIp').value.trim();
+      if (ip) window.open('http://' + ip.replace(/^https?:\/\//, ''), '_blank');
+    }
+
+    render();
+  </script>
 </body>
 </html>
