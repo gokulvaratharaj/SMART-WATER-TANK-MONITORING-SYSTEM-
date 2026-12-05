@@ -1,21 +1,3 @@
-/*
-  Smart Rainwater Tank Monitor
-  Board : ESP8266 (NodeMCU / ESP8266MOD)
-  Parts : HC-SR04 ultrasonic sensor, 5V relay module
-
-  Wiring (GPIO numbers, so it works on any ESP8266 board setting):
-    HC-SR04 VCC  -> 5V (VIN)
-    HC-SR04 GND  -> GND
-    HC-SR04 TRIG -> GPIO14 (D5)
-    HC-SR04 ECHO -> GPIO12 (D6)  THROUGH A VOLTAGE DIVIDER (5V -> 3.3V)
-    Relay   VCC  -> 5V (VIN)
-    Relay   GND  -> GND
-    Relay   IN   -> GPIO5  (D1)
-
-  Open the Serial Monitor (115200) to see the IP address, then type that
-  IP into a phone/laptop browser on the same Wi-Fi.
-*/
-
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
 
